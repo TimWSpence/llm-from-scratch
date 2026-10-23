@@ -11,6 +11,7 @@ def verdictTokenizer():
         raw = f.read()
         preprocessed = tokenize(raw)
         all_tokens = sorted(set(preprocessed))
+        all_tokens.extend(["<|endoftext|>", "<|unk|>"])
         vocab = {token: integer for integer, token in enumerate(all_tokens)}
         return SimpleTokenizerV1(vocab)
 
@@ -22,6 +23,9 @@ class SimpleTokenizerV1:
 
     def encode(self, text: str) -> list[int]:
         preprocessed = tokenize(text)
+        preprocessed = [
+            item if item in self.str_to_int else "<|unk|>" for item in preprocessed
+        ]
         ids = [self.str_to_int[s] for s in preprocessed]
         return ids
 
