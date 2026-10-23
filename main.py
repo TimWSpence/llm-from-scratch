@@ -1,11 +1,12 @@
-from tokenizer import tokenize
+from tokenizer import SimpleTokenizerV1, verdictTokenizer
 
 
 def main():
-    with open("data/the-verdict.txt", "r", encoding="utf-8") as f:
-        text = f.read()
-        tokens = tokenize(text)
-        print(len(tokens))
+    tokenizer = verdictTokenizer()
+    text = """"It's the last he painted, you know,"
+    Mrs. Gisburn said with pardonable pride."""
+    ids = tokenizer.encode(text)
+    print(tokenizer.decode(ids))
 
 
 if __name__ == "__main__":
