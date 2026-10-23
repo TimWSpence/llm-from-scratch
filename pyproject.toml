@@ -3,11 +3,9 @@ name = "llm-from-scratch"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "Tim Spence", email = "timothywspence@gmail.com" }
-]
+authors = [{ name = "Tim Spence", email = "timothywspence@gmail.com" }]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["tiktoken>=0.14.0"]
 
 [project.scripts]
 llm-from-scratch = "llm_from_scratch:main"
@@ -15,3 +13,7 @@ llm-from-scratch = "llm_from_scratch:main"
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"

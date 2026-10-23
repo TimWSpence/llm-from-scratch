@@ -1,5 +1,7 @@
 import re
 
+import tiktoken
+
 
 def tokenize(s: str) -> list[str]:
     tokens = re.split(r'([,.:;?_!"()\']|--|\s)', s)
@@ -14,6 +16,10 @@ def verdictTokenizer():
         all_tokens.extend(["<|endoftext|>", "<|unk|>"])
         vocab = {token: integer for integer, token in enumerate(all_tokens)}
         return SimpleTokenizerV1(vocab)
+
+
+def gpt2BPETokenizer():
+    return tiktoken.get_encoding("gpt2")
 
 
 class SimpleTokenizerV1:
