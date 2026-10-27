@@ -57,10 +57,12 @@ class CausalAttention(nn.Module):
         values = self.W_value(x)
 
         attn_scores = queries @ keys.transpose(1, 2)  # Batch dimension stays at idx 0
+        # zero weights above the diagonal so that context only depends on previous tokens
         attn_scores.masked_fill_(
             self.mask.bool()[:num_tokens, :num_tokens], -torch.inf
         )  # underscore prefix means in-place operation
         attn_weights = torch.softmax(attn_scores / keys.shape[-1] ** 0.5, dim=-1)
+        # dropout ensures that the model doesn't become too reliant on any one token in the context
         attn_weights = self.dropout(attn_weights)
 
         context_vec = attn_weights @ values
