@@ -41,6 +41,7 @@ class CausalAttention(nn.Module):
         self.d_in = d_in
         self.d_out = d_out
         self.context_len = context_len
+        # dropout avoids over-fitting by randomly zeroing out some attention weights during training
         self.dropout = nn.Dropout(dropout)
         self.W_query = nn.Linear(d_in, d_out, bias=qkv_bias)
         self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)
