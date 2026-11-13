@@ -51,3 +51,19 @@ class DummyLayerNorm(nn.Module):
 
     def forward(self, x):
         return x
+
+
+# Subtract mean and divide by standard deviation to normalize output with mean 0 and variance 1
+class LayerNorm(nn.Module):
+    def __init__(self, emb_dim):
+        super().__init__()
+        self.eps = 1e-5
+        # scale and shift are learnable parameters that allow the model to adjust the normalized output
+        self.scale = nn.Parameter(torch.ones(emb_dim))
+        self.shift = nn.Parameter(torch.zeros(emb_dim))
+
+    def forward(self, x):
+        mean = x.mean(dim=-1, keepdim=True)
+        var = x.var(dim=-1, keepdim=True, unbiased=False)
+        norm_x = (x - mean) / torch.sqrt(var + self.eps)
+        return self.scale * norm_x + self.shift
