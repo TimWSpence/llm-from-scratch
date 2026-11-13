@@ -85,6 +85,8 @@ class MultiHeadAttentionWrapper(nn.Module):
 
 
 class MultiHeadAttention(nn.Module):
+    # d_in is the width of the embedding layer output
+    # So if the input is n tokens then the input X to forward is n x d_in
     # d_in usually is equal to d_out in real world LLMs
     def __init__(self, d_in, d_out, context_len, dropout, num_heads, qkv_bias=False):
         super().__init__()
