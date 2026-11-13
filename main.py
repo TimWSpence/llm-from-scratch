@@ -1,4 +1,7 @@
 from loader import create_dataloader_v1
+import tokenizer
+import torch
+import gpt
 
 
 def main():
@@ -13,5 +16,22 @@ def main():
     print(first_batch)
 
 
+def ch4():
+    t = tokenizer.gpt2BPETokenizer()
+    batch = []
+    txt1 = "Every effort moves you"
+    txt2 = "Every day holds a"
+    batch.append(torch.tensor(t.encode(txt1)))
+    batch.append(torch.tensor(t.encode(txt2)))
+    batch = torch.stack(batch, dim=0)
+    print(batch)
+
+    torch.manual_seed(123)
+    model = gpt.DummyGPTModel(gpt.GPT_CONFIG_124M)
+    logits = model(batch)
+    print("Output shape:", logits.shape)
+    print(logits)
+
+
 if __name__ == "__main__":
-    main()
+    ch4()
