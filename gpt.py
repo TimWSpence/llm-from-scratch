@@ -67,3 +67,25 @@ class LayerNorm(nn.Module):
         var = x.var(dim=-1, keepdim=True, unbiased=False)
         norm_x = (x - mean) / torch.sqrt(var + self.eps)
         return self.scale * norm_x + self.shift
+
+
+class GELU(nn.Module):
+    def __init__(self):
+        super().__init__()
+
+    # gelu(x) = x . phi(x) where phi(x) is the standard Gaussian CDF
+    # It is very similar to RELU(x) where relu(x) = max(0, x)
+    # but gelu is smoother and has a non-zero gradient for almost all negative values of x,
+    # which makes it easier to optimize  via gradient descent
+    def forward(self, x):
+        return (
+            0.5
+            * x
+            * (
+                1
+                + torch.tanh(
+                    torch.sqrt(torch.tensor(2 / torch.pi))
+                    * (x + 0.044715 * torch.pow(x, 3))
+                )
+            )
+        )
