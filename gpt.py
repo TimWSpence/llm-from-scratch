@@ -102,3 +102,30 @@ class FeedForward(nn.Module):
 
     def forward(self, x):
         return self.layers(x)
+
+
+# Shortcut/skip connections creater shorter paths for backprop
+# to help mitigate the vanishing gradient problem and allow for deeper networks to be trained effectively
+class ExampleDeepNeuralNetwork(nn.Module):
+    def __init__(self, layer_sizes, use_shortcut):
+        super().__init__()
+        self.use_shortcut = use_shortcut
+        # ModuleList ensures that the layers are registered as submodules of the network,
+        # allowing for proper parameter management and gradient computation during training
+        self.layers = nn.ModuleList(
+            [
+                nn.Sequential(nn.Linear(layer_sizes[0], layer_sizes[1]), GELU()),
+                nn.Sequential(nn.Linear(layer_sizes[1], layer_sizes[2]), GELU()),
+                nn.Sequential(nn.Linear(layer_sizes[2], layer_sizes[3]), GELU()),
+                nn.Sequential(nn.Linear(layer_sizes[3], layer_sizes[4]), GELU()),
+            ]
+        )
+
+    def forward(self, x):
+        for layer in self.layers:
+            layer_output = layer(x)
+            if self.use_shortcut and x.shape == layer_output.shape:
+                x = layer_output + x  # Add shortcut connection if s
+            else:
+                x = layer_output
+        return x
