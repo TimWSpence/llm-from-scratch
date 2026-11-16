@@ -1,3 +1,5 @@
+from attention import MultiHeadAttention
+
 import torch
 import torch.nn as nn
 
@@ -78,6 +80,7 @@ class GELU(nn.Module):
     # but gelu is smoother and has a non-zero gradient for almost all negative values of x,
     # which makes it easier to optimize  via gradient descent
     def forward(self, x):
+        # approximation of the GELU function using tanh for computational efficiency
         return (
             0.5
             * x
@@ -156,3 +159,41 @@ def shortcut_gradients_example():
     torch.manual_seed(123)
     model_with_shortcut = ExampleDeepNeuralNetwork(layer_sizes, use_shortcut=True)
     print_gradients(model_with_shortcut, sample_input)
+
+
+# maintains input shape throughout, enabling easy composition
+class TransformerBlock(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+        self.att = MultiHeadAttention(
+            d_in=cfg["emb_dim"],
+            d_out=cfg["emb_dim"],
+            context_len=cfg["context_length"],
+            num_heads=cfg["n_heads"],
+            dropout=cfg["drop_rate"],
+            qkv_bias=cfg["qkv_bias"],
+        )
+        self.ff = FeedForward(cfg)
+        self.norm1 = LayerNorm(cfg["emb_dim"])
+        self.norm2 = LayerNorm(cfg["emb_dim"])
+        self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
+
+    def forward(self, x):
+
+        shortcut = x
+        # prelayer norm
+        x = self.norm1(
+            x
+        )  # Older GPT models normalized after attn and ff layers (post-layer norm),
+        # but newer models normalize before (pre-layer norm) for better training stability
+        x = self.att(x)
+        x = self.drop_shortcut(x)
+        x = x + shortcut  # shortcut for attention block
+
+        shortcut = x
+        x = self.norm2(x)
+        x = self.ff(x)
+        x = self.drop_shortcut(x)
+        x = x + shortcut  # shortcut for feed forward block
+
+        return x
