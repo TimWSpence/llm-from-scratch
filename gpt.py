@@ -129,3 +129,30 @@ class ExampleDeepNeuralNetwork(nn.Module):
             else:
                 x = layer_output
         return x
+
+
+def print_gradients(model, x):
+    output = model(x)
+    target = torch.tensor([[0.0]])
+
+    loss_fn = nn.MSELoss()
+    loss_value = loss_fn(output, target)
+
+    loss_value.backward()
+
+    for name, param in model.named_parameters():
+        if "weight" in name:
+            print(f"Gradients for {name}: {param.grad.abs().mean().item()}")
+
+
+def shortcut_gradients_example():
+    layer_sizes = [3, 3, 3, 3, 3, 1]
+    sample_input = torch.tensor([[1.0, 0.0, -1.0]])
+    torch.manual_seed(123)
+    model_without_shortcut = ExampleDeepNeuralNetwork(layer_sizes, use_shortcut=False)
+
+    print_gradients(model_without_shortcut, sample_input)
+
+    torch.manual_seed(123)
+    model_with_shortcut = ExampleDeepNeuralNetwork(layer_sizes, use_shortcut=True)
+    print_gradients(model_with_shortcut, sample_input)
