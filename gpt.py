@@ -261,3 +261,14 @@ def generate_text_simple_example():
 
     decoded_text = tok.decode(out.squeeze(0).tolist())
     print("Decoded text:", decoded_text)
+
+
+def text_to_token_ids(text: str, tokenizer) -> list[int]:
+    encoded = tokenizer.encode(text, allowed_special={"<|endoftext|>"})
+    encoded_tensor = encoded.unsqueeze(0)  # add batch dimension
+    return encoded_tensor
+
+
+def token_ids_to_text(token_ids, tokenizer) -> str:
+    flat = token_ids.squeeze(0)
+    return tokenizer.decode(flat.tolist())
