@@ -1,4 +1,5 @@
 from attention import MultiHeadAttention
+import tokenizer
 
 import torch
 import torch.nn as nn
@@ -222,3 +223,41 @@ class GPTModel(nn.Module):
         x = self.final_norm(x)
         logits = self.out_head(x)
         return logits
+
+
+def generate_text_simple(model, idx, max_new_tokens, context_length):
+    for _ in range(max_new_tokens):
+        idx_cond = idx[:, -context_length:]
+        with torch.no_grad():
+            logits = model(idx_cond)
+
+        logits = logits[:, -1, :]
+        probs = torch.softmax(logits, dim=-1)
+        idx_next = torch.argmax(probs, dim=-1, keepdim=True)
+        idx = torch.cat((idx, idx_next), dim=1)
+
+    return idx
+
+
+def generate_text_simple_example():
+    model = GPTModel(GPT_CONFIG_124M)
+
+    start_context = "Hello, I am"
+    tok = tokenizer.gpt2BPETokenizer()
+    encoded = tok.encode(start_context)
+    print("Encoded:", encoded)
+    encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # add batch dimension
+    print("Encoded tensor shape:", encoded_tensor.shape)
+
+    model.eval()  # Set the model to evaluation mode
+    out = generate_text_simple(
+        model=model,
+        idx=encoded_tensor,
+        max_new_tokens=6,
+        context_length=GPT_CONFIG_124M["context_length"],
+    )
+    print("Output:", out)
+    print("Output length:", len(out[0]))
+
+    decoded_text = tok.decode(out.squeeze(0).tolist())
+    print("Decoded text:", decoded_text)
