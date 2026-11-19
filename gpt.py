@@ -1,5 +1,5 @@
 from attention import MultiHeadAttention
-import tokenizer
+import tokenizer as tok
 
 import torch
 import torch.nn as nn
@@ -261,8 +261,8 @@ def generate_text_simple_example():
     model = GPTModel(GPT_CONFIG_124M)
 
     start_context = "Hello, I am"
-    tok = tokenizer.gpt2BPETokenizer()
-    encoded = tok.encode(start_context)
+    tokenizer = tok.gpt2BPETokenizer()
+    encoded = tokenizer.encode(start_context)
     print("Encoded:", encoded)
     encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # add batch dimension
     print("Encoded tensor shape:", encoded_tensor.shape)
@@ -277,16 +277,5 @@ def generate_text_simple_example():
     print("Output:", out)
     print("Output length:", len(out[0]))
 
-    decoded_text = tok.decode(out.squeeze(0).tolist())
+    decoded_text = tokenizer.decode(out.squeeze(0).tolist())
     print("Decoded text:", decoded_text)
-
-
-def text_to_token_ids(text: str, tokenizer) -> list[int]:
-    encoded = tokenizer.encode(text, allowed_special={"<|endoftext|>"})
-    encoded_tensor = encoded.unsqueeze(0)  # add batch dimension
-    return encoded_tensor
-
-
-def token_ids_to_text(token_ids, tokenizer) -> str:
-    flat = token_ids.squeeze(0)
-    return tokenizer.decode(flat.tolist())
