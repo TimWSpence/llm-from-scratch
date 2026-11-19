@@ -53,6 +53,11 @@ class CausalAttention(nn.Module):
 
     def forward(self, x):
         _batch, num_tokens, _d_in = x.shape
+        if num_tokens > self.mask.shape[0]:
+            raise ValueError(
+                f"Sequence length {num_tokens} exceeds "
+                f"context length {self.mask.shape[0]}"
+            )
         keys = self.W_key(x)
         queries = self.W_query(x)
         values = self.W_value(x)
@@ -106,6 +111,11 @@ class MultiHeadAttention(nn.Module):
 
     def forward(self, x):
         b, num_tokens, _d_in = x.shape
+        if num_tokens > self.mask.shape[0]:
+            raise ValueError(
+                f"Sequence length {num_tokens} exceeds "
+                f"context length {self.mask.shape[0]}"
+            )
         # Shape (b, num_tokens, d_out)
         keys = self.W_key(x)
         queries = self.W_query(x)

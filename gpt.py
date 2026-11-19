@@ -30,6 +30,11 @@ class DummyGPTModel(nn.Module):
 
     def forward(self, in_idx):
         _batch_size, seq_len = in_idx.shape
+        if seq_len > self.pos_emb.num_embeddings:
+            raise ValueError(
+                f"Sequence length {seq_len} exceeds "
+                f"context length {self.pos_emb.num_embeddings}"
+            )
         tok_emb = self.tok_emb(in_idx)
         pos_emb = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
         x = tok_emb + pos_emb
@@ -214,6 +219,11 @@ class GPTModel(nn.Module):
 
     def forward(self, in_idx):
         _batch_size, seq_len = in_idx.shape
+        if seq_len > self.pos_emb.num_embeddings:
+            raise ValueError(
+                f"Sequence length {seq_len} exceeds "
+                f"context length {self.pos_emb.num_embeddings}"
+            )
         tok_emb = self.tok_emb(in_idx)
 
         pos_emb = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
@@ -226,6 +236,14 @@ class GPTModel(nn.Module):
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_length):
+    if context_length <= 0:
+        raise ValueError("context_length must be positive")
+    if context_length > model.pos_emb.num_embeddings:
+        raise ValueError(
+            f"Generation context length {context_length} exceeds "
+            f"model context length {model.pos_emb.num_embeddings}"
+        )
+
     for _ in range(max_new_tokens):
         idx_cond = idx[:, -context_length:]
         with torch.no_grad():
