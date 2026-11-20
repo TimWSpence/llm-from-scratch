@@ -9,6 +9,7 @@ dependencies = [
     "numpy>=2.5.4",
     "tiktoken>=0.14.0",
     "torch>=2.14.1",
+    "truststore>=0.10.5",
 ]
 
 [project.scripts]
