@@ -257,6 +257,37 @@ def generate_text_simple(model, idx, max_new_tokens, context_length):
     return idx
 
 
+# Temperature scales the logits prior to applying softmax. A lower temperature (<1) makes the model more confident
+# and deterministic, while a higher temperature (>1) makes it more random and creative.
+# If topk is set, we remove all but the top k logits
+def generate(
+    model, idx, max_new_tokens, context_size, temperature=0.0, top_k=None, eos_id=None
+):
+    for _ in range(max_new_tokens):
+        idx_cond = idx[:, -context_size:]
+        with torch.no_grad():
+            logits = model(idx_cond)
+        logits = logits[:, -1, :]
+        if top_k is not None:
+            top_k_logits, _ = torch.topk(logits, top_k)
+            min_value = top_k_logits[:, -1]
+            logits = torch.where(
+                logits < min_value,
+                torch.tensor(-float("inf")).to(logits.device),
+                logits,
+            )
+        if temperature > 0.0:
+            logits = logits / temperature
+            probs = torch.softmax(logits, dim=-1)
+            idx_next = torch.multinomial(probs, num_samples=1)
+        else:
+            idx_next = torch.argmax(logits, dim=-1, keepdim=True)
+        if idx_next == eos_id:
+            break
+        idx = torch.cat((idx, idx_next), dim=1)
+    return idx
+
+
 def generate_text_simple_example():
     model = GPTModel(GPT_CONFIG_124M)
 
