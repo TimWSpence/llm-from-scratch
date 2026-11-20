@@ -166,7 +166,7 @@ def basic_training():
 
     torch.manual_seed(123)
 
-    device = torch.device("mps" if torch.cuda.is_available() else "cpu")
+    device = torch.device("mps" if torch.mps.is_available() else "cpu")
     model.to(device)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.0004, weight_decay=0.1)
