@@ -8,6 +8,8 @@ import torch
 import polars as pl
 from torch.utils.data import Dataset
 import truststore
+import tokenizer as tok
+from torch.utils.data import DataLoader
 
 extracted_path = "data/sms_spam_collection"
 data_file_path = Path(extracted_path) / "SMSSpamCollection.tsv"
@@ -104,6 +106,8 @@ def create_balanced_dataset(df: pl.DataFrame) -> pl.DataFrame:
 
 
 def train():
+    tokenizer = tok.gpt2BPETokenizer()
+
     df = pl.read_csv(
         data_file_path,
         separator="\t",
@@ -123,3 +127,39 @@ def train():
     train_df.write_csv("data/sms_spam_collection/train.csv")
     validation_df.write_csv("data/sms_spam_collection/validation.csv")
     test_df.write_csv("data/sms_spam_collection/test.csv")
+
+    train_dataset = SpamDataset("data/sms_spam_collection/train.csv", tokenizer)
+    validation_dataset = SpamDataset(
+        "data/sms_spam_collection/validation.csv",
+        tokenizer,
+        max_length=train_dataset.max_length,
+    )
+    test_dataset = SpamDataset(
+        "data/sms_spam_collection/test.csv",
+        tokenizer,
+        max_length=train_dataset.max_length,
+    )
+
+    num_workers = 0
+    batch_size = 8
+    torch.manual_seed(123)
+
+    train_loader = DataLoader(
+        dataset=train_dataset,
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=num_workers,
+        drop_last=True,
+    )
+    val_loader = DataLoader(
+        dataset=validation_dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        drop_last=False,
+    )
+    test_loader = DataLoader(
+        dataset=test_dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        drop_last=False,
+    )
