@@ -64,7 +64,7 @@ class SpamDataset(Dataset):
             ]
 
         self.encoded_texts = [
-            encoded + pad_token_id * (self.max_length - len(encoded))
+            encoded + [pad_token_id] * (self.max_length - len(encoded))
             for encoded in self.encoded_texts
         ]
 
