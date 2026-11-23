@@ -4,12 +4,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-import torch
 import polars as pl
-from torch.utils.data import Dataset
+import torch
 import truststore
+from torch.utils.data import DataLoader, Dataset
+
 import tokenizer as tok
-from torch.utils.data import DataLoader
 
 extracted_path = "data/sms_spam_collection"
 data_file_path = Path(extracted_path) / "SMSSpamCollection.tsv"

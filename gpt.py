@@ -1,8 +1,8 @@
-from attention import MultiHeadAttention
-import tokenizer as tok
-
 import torch
-import torch.nn as nn
+from torch import nn
+
+import tokenizer as tok
+from attention import MultiHeadAttention
 
 GPT_CONFIG_124M = {
     "vocab_size": 50257,  # Vocabulary size, matches BPE tokenizer
