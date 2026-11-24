@@ -259,10 +259,23 @@ def load_weights_into_gpt(gpt, params):
     gpt.out_head.weight = assign(gpt.out_head.weight, params["wte"])
 
 
+def getGP2Model():
+    import gpt
+
+    model_size = CHOOSE_MODEL.split(" ")[-1].lstrip("(").rstrip(")")
+    _settings, params = download_and_load_gpt2(
+        model_size=model_size, models_dir="data/models/gpt2"
+    )
+    model = gpt.GPTModel(BASE_CONFIG)
+    load_weights_into_gpt(model, params)
+
+    return model
+
+
 def test():
     import gpt
-    import train
     import tokenizer as tok
+    import train
 
     tokenizer = tok.gpt2BPETokenizer()
 

@@ -10,6 +10,7 @@ import truststore
 from torch.utils.data import DataLoader, Dataset
 
 import tokenizer as tok
+import gpt_download
 
 extracted_path = "data/sms_spam_collection"
 data_file_path = Path(extracted_path) / "SMSSpamCollection.tsv"
@@ -68,7 +69,7 @@ class SpamDataset(Dataset):
             for encoded in self.encoded_texts
         ]
 
-    def getitem__(self, idx):
+    def __getitem__(self, idx):
         encoded = self.encoded_texts[idx]
         label = self.data.item(idx, "Label")
         return (
@@ -105,7 +106,31 @@ def create_balanced_dataset(df: pl.DataFrame) -> pl.DataFrame:
     return pl.concat([ham_subset, spam_subset])
 
 
+def calc_accuracy_loader(data_loader, model, device, num_batches=None):
+    model.eval()
+    correct_predictions, num_examples = 0, 0
+
+    if num_batches is None:
+        num_batches = len(data_loader)
+    else:
+        num_batches = min(num_batches, len(data_loader))
+
+    for i, (input_batch, target_batch) in enumerate(data_loader):
+        if i < num_batches:
+            input_batch, target_batch = input_batch.to(device), target_batch.to(device)
+            with torch.no_grad():
+                logits = model(input_batch)[:, -1, :]
+            predictions = torch.argmax(logits, dim=-1)
+            correct_predictions += (predictions == target_batch).sum().item()
+            num_examples += target_batch.shape[0]
+        else:
+            break
+
+    return correct_predictions / num_examples if num_examples > 0 else 0.0
+
+
 def train():
+    torch.manual_seed(123)
     tokenizer = tok.gpt2BPETokenizer()
 
     df = pl.read_csv(
@@ -142,7 +167,6 @@ def train():
 
     num_workers = 0
     batch_size = 8
-    torch.manual_seed(123)
 
     train_loader = DataLoader(
         dataset=train_dataset,
@@ -163,3 +187,30 @@ def train():
         num_workers=num_workers,
         drop_last=False,
     )
+
+    model = gpt_download.getGP2Model()
+
+    for param in model.parameters():
+        param.requires_grad = False
+
+    num_classes = 2
+    # This will have required_grad=True by default, which is what we want for the new layer
+    model.out_head = torch.nn.Linear(
+        in_features=model.config["emb_dim"], out_features=num_classes
+    )
+
+    # Make final transformer and norm trainable
+    for param in model.trf_blocks[-1].parameters():
+        param.requires_grad = True
+    for param in model.final_norm.parameters():
+        param.requires_grad = True
+
+    device = torch.device("mps" if torch.mps.is_available() else "cpu")
+    model.to(device)
+    train_accuracy = calc_accuracy_loader(train_loader, model, device, num_batches=10)
+    val_accuracy = calc_accuracy_loader(val_loader, model, device, num_batches=10)
+    test_accuracy = calc_accuracy_loader(test_loader, model, device, num_batches=10)
+
+    print(f"Training accuracy: {train_accuracy * 100:.2f}%")
+    print(f"Validation accuracy: {val_accuracy * 100:.2f}%")
+    print(f"Test accuracy: {test_accuracy * 100:.2f}%")
