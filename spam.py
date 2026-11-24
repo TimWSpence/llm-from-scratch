@@ -342,6 +342,11 @@ def train():
     print(f"Validation accuracy: {val_accuracy * 100:.2f}%")
     print(f"Test accuracy: {test_accuracy * 100:.2f}%")
 
+    Path("data/models/spam").mkdir(parents=True, exist_ok=True)
+    torch.save(model.state_dict(), "data/models/spam/spam_classifier.pth")
+    # model_state_dict = torch.load("data/models/spam/spam_classifier.pth", map_location=device)
+    # model.load_state_dict(model_state_dict)
+
     text_1 = (
         "You are a winner you have been specially"
         " selected to receive $1000 cash or a $2000 award."
