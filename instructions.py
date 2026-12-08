@@ -307,3 +307,30 @@ def train():
         print(f"\nCorrect response:\n>> {entry['output']}")
         print(f"\nModel response:\n>> {response_text.strip()}")
         print("-------------------------------------")
+
+    # model.load_state_dict(torch.load("data/instruction_data/gpt2-medium355M-sft.pth"))
+
+    from tqdm import tqdm
+
+    for i, entry in tqdm(enumerate(test_data), total=len(test_data)):
+        input_text = format_input(entry)
+        token_ids = gpt.generate(
+            model=model,
+            idx=training.text_to_token_ids(input_text, tokenizer).to(device),
+            max_new_tokens=256,
+            context_size=BASE_CONFIG["context_length"],
+            eos_id=50256,
+        )
+        generated_text = training.token_ids_to_text(token_ids, tokenizer)
+        response_text = (
+            generated_text[len(input_text) :].replace("### Response:", "").strip()
+        )
+        test_data[i]["model_response"] = response_text
+    with open("data/instruction_data/instruction-data-with-response.json", "w") as file:
+        json.dump(test_data, file, indent=4)
+
+    import re
+
+    file_name = f"data/instruction_data/{re.sub(r'[ ()]', '', CHOOSE_MODEL)}-sft.pth"
+    torch.save(model.state_dict(), file_name)
+    print(f"Model saved as {file_name}")
